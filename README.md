@@ -64,6 +64,7 @@ go install github.com/shivanshkc/llmb/cmd/llmb@latest
 The following flags are persistent and can be used with any command:
 
 *   `--base-url, -u`: The base URL of your OpenAI-compatible API (e.g., `http://localhost:8080`).
+*   `--api-key, -k`: (Optional) API key sent as a `Bearer` token in the `Authorization` header. Leave it empty for local servers that don't require authentication.
 *   `--model, -m`: The name of the model to use (e.g., `gpt-4.1`).
 
 ### Chat Command

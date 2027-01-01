@@ -13,10 +13,11 @@ import (
 )
 
 var (
-	// rootBaseURL and rootModel hold the values from the root command's persistent flags.
+	// These variables hold the values from the root command's persistent flags.
 	// Defining them at the package level allows all subcommands within this
 	// package (like `chat` and `bench`) to access these shared values directly and safely.
 	rootBaseURL string
+	rootAPIKey  string
 	rootModel   string
 )
 
@@ -65,6 +66,9 @@ func Execute() error {
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&rootBaseURL, "base-url", "u",
 		"http://localhost:8080", "Base URL of the API.")
+
+	rootCmd.PersistentFlags().StringVarP(&rootAPIKey, "api-key", "k",
+		"", "API key, optional")
 
 	rootCmd.PersistentFlags().StringVarP(&rootModel, "model", "m",
 		"gpt-4.1", "Name of the model to use.")

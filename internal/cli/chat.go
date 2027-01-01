@@ -26,9 +26,11 @@ var chatCmd = &cobra.Command{
 	Long:    "Starts an interactive chat session with the specified language model, maintaining conversation history.",
 	PreRunE: func(cmd *cobra.Command, args []string) error { return validateChatFlags() },
 	RunE: func(cmd *cobra.Command, args []string) error {
+		ctx := cmd.Context()
+
 		// chatMessages holds the full conversation history for the current session.
 		var chatMessages []api.ChatMessage
-		client := api.NewClient(rootBaseURL)
+		client := api.NewClient(rootBaseURL, rootAPIKey)
 		reader := bufio.NewReader(os.Stdin)
 
 		// The main chat loop.
@@ -37,7 +39,7 @@ var chatCmd = &cobra.Command{
 
 			// Read user input with context-awareness. This call will unblock and
 			// return an error if the command's context is canceled (e.g., by Ctrl+C).
-			input, err := readStringContext(cmd.Context(), reader)
+			input, err := readStringContext(ctx, reader)
 			if err != nil {
 				// Ignore context cancellation errors.
 				if errors.Is(err, context.Canceled) {
@@ -56,7 +58,7 @@ var chatCmd = &cobra.Command{
 			chatMessages = append(chatMessages, api.ChatMessage{Role: role, Content: message})
 
 			// Begin the streaming API call.
-			eventStream, err := client.ChatCompletionStream(cmd.Context(), rootModel, chatMessages)
+			eventStream, err := client.ChatCompletionStream(ctx, rootModel, chatMessages)
 			if err != nil {
 				// End if the context was canceled, otherwise log the error and continue chat.
 				if errors.Is(err, context.Canceled) {
@@ -72,7 +74,7 @@ var chatCmd = &cobra.Command{
 			fmt.Print(text.FgGreen.Sprint("Assistant: "))
 			var answer string
 			for {
-				event, ok, err := eventStream.NextContext(cmd.Context())
+				event, ok, err := eventStream.NextContext(ctx)
 				if err != nil {
 					return nil // Context canceled.
 				}

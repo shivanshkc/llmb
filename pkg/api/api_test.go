@@ -129,7 +129,7 @@ data: {"choices":` // Malformed JSON
 		t.Run(tc.name, func(t *testing.T) {
 			// Setup: Create a client and inject our mock transport directly into
 			// the unexported httpClient field.
-			client := NewClient(tc.baseURL)
+			client := NewClient(tc.baseURL, "")
 			client.httpClient = &httpx.RetryClient{
 				Client: &http.Client{Transport: tc.roundTripper},
 			}
@@ -170,6 +170,51 @@ data: {"choices":` // Malformed JSON
 				assert.Error(t, streamErr, "Expected a processing error within the stream.")
 			} else {
 				assert.NoError(t, streamErr, "Did not expect a processing error within the stream.")
+			}
+		})
+	}
+}
+
+// TestClient_ChatCompletionStream_AuthHeader verifies that the Authorization
+// header is set when an API key is configured, and omitted otherwise.
+func TestClient_ChatCompletionStream_AuthHeader(t *testing.T) {
+	testCases := []struct {
+		name       string
+		apiKey     string
+		wantHeader string // Empty means the header must be absent.
+	}{
+		{name: "With API key", apiKey: "sk-test-123", wantHeader: "Bearer sk-test-123"},
+		{name: "Without API key", apiKey: "", wantHeader: ""},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var capturedHeader http.Header
+			roundTripper := &mockRoundTripper{
+				responseFunc: func(r *http.Request) (*http.Response, error) {
+					capturedHeader = r.Header.Clone()
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader("data: [DONE]\n")),
+					}, nil
+				},
+			}
+
+			client := NewClient("http://localhost:8080", tc.apiKey)
+			client.httpClient = &httpx.RetryClient{Client: &http.Client{Transport: roundTripper}}
+
+			stream, err := client.ChatCompletionStream(context.Background(), "test-model", nil)
+			require.NoError(t, err)
+			require.NotNil(t, stream)
+
+			_, err = stream.Drain(context.Background())
+			require.NoError(t, err)
+
+			require.NotNil(t, capturedHeader, "The request should have reached the transport.")
+			if tc.wantHeader == "" {
+				assert.Empty(t, capturedHeader.Values("Authorization"))
+			} else {
+				assert.Equal(t, tc.wantHeader, capturedHeader.Get("Authorization"))
 			}
 		})
 	}
