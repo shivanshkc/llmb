@@ -17,6 +17,7 @@ import (
 // Client represents an LLM REST API client.
 type Client struct {
 	baseURL    string
+	apiKey     string
 	httpClient *httpx.RetryClient
 }
 
@@ -27,9 +28,10 @@ type ChatMessage struct {
 }
 
 // NewClient returns a new Client instance.
-func NewClient(baseURL string) *Client {
+func NewClient(baseURL, apiKey string) *Client {
 	return &Client{
 		baseURL:    baseURL,
+		apiKey:     apiKey,
 		httpClient: &httpx.RetryClient{Client: &http.Client{}},
 	}
 }
@@ -55,6 +57,11 @@ func (c *Client) ChatCompletionStream(
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(requestBody))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+	}
+
+	// Use API key if provided.
+	if c.apiKey != "" {
+		request.Header.Set("Authorization", "Bearer "+c.apiKey)
 	}
 
 	// Body is a JSON.

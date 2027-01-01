@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
+	"unicode"
 )
 
 // These validation functions are designed to be used with Cobra's `PreRunE`
@@ -30,6 +32,15 @@ func validateRootFlags() error {
 	// Model is required.
 	if rootModel == "" {
 		return errors.New("model is required")
+	}
+
+	// API key is optional. Trim surrounding whitespace (commonly a trailing newline
+	// from something like `$(cat key.txt)`) and reject any remaining control
+	// characters. net/http would reject them too, but only at request time, after
+	// the retry client has burned through all its attempts.
+	rootAPIKey = strings.TrimSpace(rootAPIKey)
+	if strings.IndexFunc(rootAPIKey, unicode.IsControl) >= 0 {
+		return errors.New("API key contains invalid control characters")
 	}
 
 	return nil

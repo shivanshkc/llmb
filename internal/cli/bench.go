@@ -36,7 +36,7 @@ var benchCmd = &cobra.Command{
 	Long:    "Concurrently executes requests against a streaming API and reports performance metrics.",
 	PreRunE: func(cmd *cobra.Command, args []string) error { return validateBenchFlags() },
 	RunE: func(cmd *cobra.Command, args []string) error {
-		client := api.NewClient(rootBaseURL)
+		client := api.NewClient(rootBaseURL, rootAPIKey)
 
 		// streamFunc is the core function to be benchmarked. It's a factory that
 		// captures user flags and creates a cancellable API stream each time it's
